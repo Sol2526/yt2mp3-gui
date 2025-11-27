@@ -1,5 +1,6 @@
 import os
 import sys
+import shutil
 from PyQt6.QtWidgets import (
     QApplication, QWidget, QVBoxLayout, QLabel, QLineEdit, QPushButton,
     QFileDialog, QComboBox
@@ -8,8 +9,10 @@ import yt_dlp
 from PyQt6.QtGui import QFont, QFontDatabase
 from PyQt6.QtCore import Qt, QThread, pyqtSignal
 
+
 def get_script_directory():
     return os.path.dirname(os.path.abspath(sys.argv[0]))
+
 
 class Worker(QThread):
     progress = pyqtSignal(str)
@@ -79,15 +82,20 @@ class Worker(QThread):
 
             file_size = os.path.getsize(final_path)
             readable_size = f"{file_size / (1024 * 1024):.2f} MB"
-            self.progress.emit(f"Success: '{os.path.basename(final_path)}' completed. Size: {readable_size}")
+            self.progress.emit(
+                f"Success: '{os.path.basename(final_path)}' completed. Size: {readable_size}"
+            )
 
         except Exception as e:
             self.progress.emit(f"Error when downloading: {str(e)}")
 
+
 class Application(QWidget):
     def __init__(self):
         super().__init__()
-        font_id = QFontDatabase.addApplicationFont(os.path.join(get_script_directory(), 'resources', 'fonts', 'RopaSans-Regular.ttf'))
+        font_id = QFontDatabase.addApplicationFont(
+            os.path.join(get_script_directory(), 'resources', 'fonts', 'RopaSans-Regular.ttf')
+        )
         font_families = QFontDatabase.applicationFontFamilies(font_id)
         self.font = QFont(font_families[0], 20) if font_families else QFont()
         self.initUI()
@@ -102,12 +110,14 @@ class Application(QWidget):
 
         layout = QVBoxLayout(self.central_widget)
 
-        self.header = QLabel("WELCOME TO AUDIO GENIUS", alignment=Qt.AlignmentFlag.AlignCenter)
+        self.header = QLabel("WELCOME TO AUDIO GENIUS")
+        self.header.setAlignment(Qt.AlignmentFlag.AlignCenter)
         header_font = QFont(self.font)
         header_font.setWeight(QFont.Weight.Bold)
         self.header.setFont(header_font)
 
-        self.sub_header = QLabel("Your quick & risk-free YouTube to MP3 & MP4 converter", alignment=Qt.AlignmentFlag.AlignCenter)
+        self.sub_header = QLabel("Your quick & risk-free YouTube to MP3 & MP4 converter")
+        self.sub_header.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.sub_header.setFont(self.font)
 
         self.url_label = QLabel("YouTube URL:")
@@ -159,7 +169,11 @@ class Application(QWidget):
     def start_download(self, mode):
         url = self.url_input.text()
         filename = self.filename_input.text()
-        output_dir = self.output_dir_label.text() if self.output_dir_label.text() != "No directory selected" else ""
+        output_dir = (
+            self.output_dir_label.text()
+            if self.output_dir_label.text() != "No directory selected"
+            else ""
+        )
         ffmpeg_path = shutil.which("ffmpeg")
         quality = self.quality_combo.currentText()
 
@@ -178,7 +192,12 @@ class Application(QWidget):
         self.status_label.setText("")
 
     def update_status(self, message):
+        if message.startswith("Error"):
+            self.status_label.setStyleSheet("color: red")
+        else:
+            self.status_label.setStyleSheet("color: green")
         self.status_label.setText(message)
+
 
 if __name__ == '__main__':
     app = QApplication(sys.argv)
